@@ -99,16 +99,11 @@
   programs.pi-coding-agent = {
     enable = true;
 
-    # Keep using the upstream/npm-installed `pi` binary for now. The current
-    # nixpkgs package can lag behind upstream; Home Manager still manages the
-    # config files below.
-    package = null;
-
     context = ./agent/AGENTS.md;
 
     settings = {
       defaultProvider = "openai-codex";
-      defaultModel = "gpt-6-sol";
+      defaultModel = "gpt-6.1-sol";
       defaultThinkingLevel = "medium";
       theme = "dark";
       externalEditor = "hx";
