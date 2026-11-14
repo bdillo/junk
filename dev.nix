@@ -95,6 +95,7 @@
   };
 
   home.file.".pi/agent/skills/visualize/SKILL.md".source = ./agent/skills/visualize/SKILL.md;
+  home.file.".pi/agent/skills/notes/SKILL.md".source = ./agent/skills/notes/SKILL.md;
 
   programs.pi-coding-agent = {
     enable = true;
