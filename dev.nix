@@ -1,4 +1,9 @@
-{ config, pkgs, ... }:
+{
+  config,
+  pkgs,
+  janestreet-skills,
+  ...
+}:
 {
   home.packages = with pkgs; [
     tree
@@ -31,7 +36,10 @@
       language-server.pyright.config.python.analysis.typeCheckingMode = "basic";
       language-server.ruff.command = "ruff";
       language-server.ruff.args = [ "server" ];
-      language-server.ruff.config.settings.args = [ "--ignore" "E501" ];
+      language-server.ruff.config.settings.args = [
+        "--ignore"
+        "E501"
+      ];
 
       language = [
         {
@@ -42,7 +50,10 @@
         }
         {
           name = "python";
-          language-servers = [ "pyright" "ruff" ];
+          language-servers = [
+            "pyright"
+            "ruff"
+          ];
         }
       ];
     };
@@ -84,10 +95,12 @@
     };
   };
 
-  home.file.".prettierrc.json".text = builtins.toJSON {
-    printWidth = 80;
-    proseWrap = "always";
-  } + "\n";
+  home.file.".prettierrc.json".text =
+    builtins.toJSON {
+      printWidth = 80;
+      proseWrap = "always";
+    }
+    + "\n";
 
   programs.claude-code = {
     enable = true;
@@ -96,6 +109,9 @@
 
   home.file.".pi/agent/skills/visualize/SKILL.md".source = ./agent/skills/visualize/SKILL.md;
   home.file.".pi/agent/skills/notes/SKILL.md".source = ./agent/skills/notes/SKILL.md;
+  home.file.".pi/agent/skills/socratic-tutor/SKILL.md".source =
+    "${janestreet-skills}/socratic-tutor/SKILL.md";
+  home.file.".pi/agent/skills/socratic-tutor/LICENSE.md".source = "${janestreet-skills}/LICENSE.md";
 
   programs.pi-coding-agent = {
     enable = true;
