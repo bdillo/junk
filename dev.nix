@@ -109,6 +109,8 @@
 
   home.file.".pi/agent/skills/visualize/SKILL.md".source = ./agent/skills/visualize/SKILL.md;
   home.file.".pi/agent/skills/notes/SKILL.md".source = ./agent/skills/notes/SKILL.md;
+  home.file.".pi/agent/skills/twir-add-event/SKILL.md".source =
+    ./agent/skills/twir-add-event/SKILL.md;
   home.file.".pi/agent/skills/socratic-tutor/SKILL.md".source =
     "${janestreet-skills}/socratic-tutor/SKILL.md";
   home.file.".pi/agent/skills/socratic-tutor/LICENSE.md".source = "${janestreet-skills}/LICENSE.md";
