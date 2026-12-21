@@ -14,6 +14,7 @@
     nixfmt
     prettier
     pyright
+    python3Packages.trafilatura
     ruff
     rustup
     uv
@@ -109,11 +110,21 @@
 
   home.file.".pi/agent/skills/visualize/SKILL.md".source = ./agent/skills/visualize/SKILL.md;
   home.file.".pi/agent/skills/notes/SKILL.md".source = ./agent/skills/notes/SKILL.md;
+  home.file.".pi/agent/skills/deslop/SKILL.md".source = ./agent/skills/deslop/SKILL.md;
+  home.file.".pi/agent/skills/pangram-url/SKILL.md".source = ./agent/skills/pangram-url/SKILL.md;
+  home.file.".pi/agent/skills/pangram-url/trafilatura.cfg".source =
+    ./agent/skills/pangram-url/trafilatura.cfg;
   home.file.".pi/agent/skills/twir-add-event/SKILL.md".source =
     ./agent/skills/twir-add-event/SKILL.md;
   home.file.".pi/agent/skills/socratic-tutor/SKILL.md".source =
     "${janestreet-skills}/socratic-tutor/SKILL.md";
   home.file.".pi/agent/skills/socratic-tutor/LICENSE.md".source = "${janestreet-skills}/LICENSE.md";
+
+  home.file."${config.programs.pi-coding-agent.configDir}/mcp.json".text =
+    builtins.toJSON {
+      mcpServers.pangram.url = "https://mcp.pangram.com/mcp";
+    }
+    + "\n";
 
   programs.pi-coding-agent = {
     enable = true;
