@@ -133,7 +133,11 @@
     mutableSettings = true;
     enableMcpIntegration = true;
     context.AGENTS = ./agent/AGENTS.md;
-    settings.editorMode = "vim";
+    settings = {
+      editorMode = "vim";
+      vimInsertFirst = true;
+      usageIndicators = [ "context" ];
+    };
   };
 
   home.file."${config.programs.pi-coding-agent.configDir}/mcp.json" =
