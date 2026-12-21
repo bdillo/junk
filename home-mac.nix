@@ -42,5 +42,9 @@
 
   home.sessionPath = [ "$HOME/.local/bin" ];
 
+  home.sessionVariables = {
+    PANGRAM_API_KEY_OP_REF = "op://Personal/Pangram/credential";
+  };
+
   home.stateVersion = "25.11";
 }
