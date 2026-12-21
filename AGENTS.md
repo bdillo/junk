@@ -10,17 +10,22 @@ This is a personal monorepo for Nix configuration, agent skills, and misc tools.
 - `agent/skills/` holds repo-authored skills. `tools/` holds standalone
   utilities.
 
-## Adding a skill
+## Adding skills and MCP servers
 
-1. Create `agent/skills/<name>/SKILL.md` with `name` and `description`
-   frontmatter. Keep supporting scripts and assets in the same skill directory.
-2. In `dev.nix`, add Home Manager `home.file` entries to install `SKILL.md` and
-   any runtime files it needs under `.pi/agent/skills/<name>/`, preserving their
-   relative paths. Declare any new runtime dependencies in Nix as well.
-3. Keep skill installation entirely Nix-managed. Do not add skills under
-   `.agents/skills/` or manually copy or symlink them into
-   `~/.pi/agent/skills/`. Once the new files are tracked by Git, use
-   `just switch` to apply the configuration on macOS, then `/reload` in Pi.
+- Put repo-authored skills in `agent/skills/<name>/SKILL.md` (with `name` and
+  `description` frontmatter) alongside any supporting files. `dev.nix`
+  recursively installs `agent/skills/` into `~/.agents/skills/` (excluding
+  `test-*` files) for both Pi and `agy`. Only external flake skills need
+  explicit `home.file` entries.
+- Add shared MCP servers under `programs.mcp.servers` in `dev.nix`. Home Manager
+  writes them to `~/.gemini/config/mcp_config.json` (`agy`) and
+  `~/.pi/agent/mcp.json` (Pi).
+- Declare any new runtime dependencies in Nix. Keep installation Nix-managed: do
+  not add repo-local skills under `.agents/skills/` or manually copy or symlink
+  files into `~/.agents/skills/`, `~/.pi/agent/skills/`, or
+  `~/.gemini/config/skills/`.
+- Track new files in Git, run `just switch`, then run `/reload` in Pi or
+  `/skills reload` in `agy`.
 
 ## Formatting
 

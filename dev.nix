@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   janestreet-skills,
   ...
@@ -108,23 +109,33 @@
     context = ./agent/AGENTS.md;
   };
 
-  home.file.".pi/agent/skills/visualize/SKILL.md".source = ./agent/skills/visualize/SKILL.md;
-  home.file.".pi/agent/skills/notes/SKILL.md".source = ./agent/skills/notes/SKILL.md;
-  home.file.".pi/agent/skills/deslop/SKILL.md".source = ./agent/skills/deslop/SKILL.md;
-  home.file.".pi/agent/skills/pangram-url/SKILL.md".source = ./agent/skills/pangram-url/SKILL.md;
-  home.file.".pi/agent/skills/pangram-url/trafilatura.cfg".source =
-    ./agent/skills/pangram-url/trafilatura.cfg;
-  home.file.".pi/agent/skills/twir-add-event/SKILL.md".source =
-    ./agent/skills/twir-add-event/SKILL.md;
-  home.file.".pi/agent/skills/socratic-tutor/SKILL.md".source =
+  home.file.".agents/skills" = {
+    source = lib.fileset.toSource {
+      root = ./agent/skills;
+      fileset = lib.fileset.fileFilter (file: !lib.hasPrefix "test-" file.name) ./agent/skills;
+    };
+    recursive = true;
+  };
+  home.file.".agents/skills/socratic-tutor/SKILL.md".source =
     "${janestreet-skills}/socratic-tutor/SKILL.md";
-  home.file.".pi/agent/skills/socratic-tutor/LICENSE.md".source = "${janestreet-skills}/LICENSE.md";
+  home.file.".agents/skills/socratic-tutor/LICENSE.md".source = "${janestreet-skills}/LICENSE.md";
 
-  home.file."${config.programs.pi-coding-agent.configDir}/mcp.json".text =
-    builtins.toJSON {
-      mcpServers.pangram.url = "https://mcp.pangram.com/mcp";
-    }
-    + "\n";
+  programs.mcp = {
+    enable = true;
+    servers.pangram.url = "https://mcp.pangram.com/mcp";
+  };
+
+  programs.antigravity-cli = {
+    enable = true;
+    package = null;
+    mutableSettings = true;
+    enableMcpIntegration = true;
+    context.AGENTS = ./agent/AGENTS.md;
+    settings.editorMode = "vim";
+  };
+
+  home.file."${config.programs.pi-coding-agent.configDir}/mcp.json".source =
+    config.xdg.configFile."mcp/mcp.json".source;
 
   programs.pi-coding-agent = {
     enable = true;
