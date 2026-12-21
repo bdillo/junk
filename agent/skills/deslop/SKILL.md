@@ -24,6 +24,8 @@ the meaning and level of certainty. Don't add facts.
 - Drop formulaic moves like “it's worth noting,” forced “not X but Y” contrasts,
   and rhetorical questions that only set up the next sentence. Use headings and
   bullets when they help the reader navigate.
+- Avoid bold lead-in labels on bullets (`- **Label:** ...`). Let the sentence
+  carry the point, or use a heading when a section genuinely needs a title.
 - Don't use em dashes or semicolons in revised prose. Use a period, a comma, or
   a simpler sentence. Leave direct quotes intact. These rules don't apply to
   code syntax.
