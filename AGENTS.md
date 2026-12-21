@@ -20,7 +20,7 @@ This is a personal monorepo for Nix configuration, agent skills, and misc tools.
 3. Keep skill installation entirely Nix-managed. Do not add skills under
    `.agents/skills/` or manually copy or symlink them into
    `~/.pi/agent/skills/`. Once the new files are tracked by Git, use
-   `just switch-mac` to apply the configuration on macOS, then `/reload` in Pi.
+   `just switch` to apply the configuration on macOS, then `/reload` in Pi.
 
 ## Formatting
 

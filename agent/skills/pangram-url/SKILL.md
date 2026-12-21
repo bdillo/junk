@@ -26,8 +26,12 @@ compatibility: Requires the Nix-managed Trafilatura CLI and Pangram MCP.
 
 ## Report
 
-Lead with Pangram's `prediction` exactly as returned. Give separate percentages
-for AI-generated, AI-assisted, and human-written text. Include the model version
-and segment counts if available. Give the URL and submitted word count. If the
-text was capped, give the extracted word count too. Show labeled passages only
-if requested. A detector result is not proof of authorship.
+Start with a **Pangram results** heading, followed immediately by an
+**Article:** line showing the full URL, not a link with different display text.
+Report Pangram's `headline` as the classification and display its full
+`prediction` verbatim as plain text, without quotation marks. Show a compact
+table with percentages for AI-generated, AI-assisted, and human-written text,
+plus segment counts when available. Include the model version when available and
+the submitted word count. If the text was capped, give both counts (e.g. “918 of
+1,414 extracted words scanned”). Show labeled passages only if requested. Skip
+the stock authorship disclaimer.
