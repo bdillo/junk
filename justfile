@@ -1,7 +1,7 @@
 default:
     @just --list
 
-switch-mac:
+switch:
     home-manager switch --flake .#mac
 
 format-md:
