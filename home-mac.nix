@@ -6,6 +6,7 @@
   home.homeDirectory = "/Users/bendillon";
 
   home.packages = with pkgs; [
+    _1password-cli
     home-manager
     # Mermaid CLI is Nix-managed, assume chrome exists for rendering so we don't have to manage it in nix
     (writeShellScriptBin "mmdc" ''

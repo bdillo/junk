@@ -21,6 +21,8 @@
     uv
     just
     nodejs
+    (pkgs.callPackage ./tools/extract-article/package.nix { })
+    (pkgs.callPackage ./tools/pangram/package.nix { })
     (pkgs.callPackage ./tools/visual-bundle/package.nix { })
     qemu
   ];
@@ -122,7 +124,7 @@
 
   programs.mcp = {
     enable = true;
-    servers.pangram.url = "https://mcp.pangram.com/mcp";
+    servers = { };
   };
 
   programs.antigravity-cli = {
@@ -134,8 +136,11 @@
     settings.editorMode = "vim";
   };
 
-  home.file."${config.programs.pi-coding-agent.configDir}/mcp.json".source =
-    config.xdg.configFile."mcp/mcp.json".source;
+  home.file."${config.programs.pi-coding-agent.configDir}/mcp.json" =
+    lib.mkIf (config.programs.mcp.servers != { })
+      {
+        source = config.xdg.configFile."mcp/mcp.json".source;
+      };
 
   programs.pi-coding-agent = {
     enable = true;

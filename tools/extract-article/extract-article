@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""Safely extract plain article text from public HTTP(S) URLs via Trafilatura."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+from collections.abc import Iterable, Sequence
+from pathlib import Path
+from urllib.parse import urlsplit
+
+STRIPPED_ENV_EXACT = frozenset({"PANGRAM_API_KEY", "PANGRAM_API_KEY_OP_REF"})
+STRIPPED_ENV_LOWER = frozenset({"http_proxy", "https_proxy", "all_proxy", "no_proxy"})
+DEFAULT_TIMEOUT_SECONDS = 30
+
+
+class ExtractionError(Exception):
+    """Raised when a URL is invalid or extraction fails."""
+
+
+def validate_public_url(raw_url: str) -> str:
+    """Validate and return a public HTTP(S) URL without embedded credentials."""
+    url = raw_url.strip()
+    if not url:
+        raise ExtractionError("URL is empty")
+    if any(ch.isspace() or ord(ch) < 0x20 for ch in url):
+        raise ExtractionError("URL contains whitespace or control characters")
+
+    parsed = urlsplit(url)
+    if parsed.scheme not in {"http", "https"}:
+        raise ExtractionError("Only http and https URLs are supported")
+    if not parsed.netloc or not parsed.hostname:
+        raise ExtractionError("URL must include a hostname")
+    if parsed.username is not None or parsed.password is not None:
+        raise ExtractionError("URLs with embedded credentials are not allowed")
+    return url
+
+
+def scrubbed_env(env: dict[str, str] | None = None) -> dict[str, str]:
+    """Return an environment with API keys and proxy variables removed."""
+    source = os.environ if env is None else env
+    return {
+        k: v
+        for k, v in source.items()
+        if k not in STRIPPED_ENV_EXACT and k.lower() not in STRIPPED_ENV_LOWER
+    }
+
+
+def resolve_config_path(explicit: str | None = None) -> Path:
+    """Locate trafilatura.cfg from CLI flag, env override, or script directory."""
+    if explicit:
+        path = Path(explicit)
+    elif env_path := os.environ.get("EXTRACT_ARTICLE_TRAFILATURA_CFG"):
+        path = Path(env_path)
+    else:
+        path = Path(__file__).resolve().parent / "trafilatura.cfg"
+    if not path.is_file():
+        raise ExtractionError(f"Trafilatura config file not found: {path}")
+    return path
+
+
+def extract_url(
+    url: str,
+    *,
+    config_path: Path,
+    trafilatura_bin: str = "trafilatura",
+    timeout: int = DEFAULT_TIMEOUT_SECONDS,
+    env: dict[str, str] | None = None,
+) -> dict[str, object]:
+    """Fetch and extract a single public article URL using Trafilatura."""
+    clean_url = validate_public_url(url)
+    cmd = [
+        trafilatura_bin,
+        "--precision",
+        "--no-comments",
+        "--no-tables",
+        "--with-metadata",
+        "--json",
+        "--config-file",
+        str(config_path),
+        "-u",
+        clean_url,
+    ]
+    try:
+        proc = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            env=scrubbed_env(env),
+            check=False,
+        )
+    except FileNotFoundError as exc:
+        raise ExtractionError(f"trafilatura executable not found: {trafilatura_bin}") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise ExtractionError(f"timed out after {timeout}s") from exc
+
+    if proc.returncode != 0:
+        detail = proc.stderr.strip() or f"exit status {proc.returncode}"
+        raise ExtractionError(f"trafilatura failed: {detail}")
+
+    raw_output = proc.stdout.strip()
+    if not raw_output:
+        detail = proc.stderr.strip() or "no article text extracted"
+        raise ExtractionError(detail)
+
+    try:
+        payload = json.loads(raw_output)
+    except json.JSONDecodeError as exc:
+        raise ExtractionError(f"invalid JSON from trafilatura: {exc}") from exc
+
+    text = payload.get("text") if isinstance(payload, dict) else None
+    if not isinstance(text, str) or not text.strip():
+        raise ExtractionError("extracted text is empty")
+
+    record: dict[str, object] = {
+        "source": clean_url,
+        "text": text.strip(),
+    }
+    title = payload.get("title")
+    if isinstance(title, str) and title.strip():
+        record["title"] = title.strip()
+    canonical = payload.get("source")
+    if isinstance(canonical, str) and canonical.strip() and canonical.strip() != clean_url:
+        record["canonical_url"] = canonical.strip()
+    return record
+
+
+def parse_url_lines(lines: Iterable[str]) -> list[str]:
+    """Parse newline-delimited URLs, ignoring blank lines and # comments."""
+    urls: list[str] = []
+    for line in lines:
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        urls.append(stripped)
+    return urls
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="extract-article",
+        description="Extract article text from public HTTP(S) URLs as JSONL via Trafilatura.",
+    )
+    parser.add_argument(
+        "urls",
+        nargs="*",
+        help="Public HTTP(S) URLs to extract (or pass via --urls-file / stdin).",
+    )
+    parser.add_argument(
+        "-i",
+        "--urls-file",
+        help="File containing newline-delimited URLs ('-' for stdin).",
+    )
+    parser.add_argument(
+        "--config-file",
+        help="Path to trafilatura.cfg (defaults to bundled SSRF-hardened config).",
+    )
+    parser.add_argument(
+        "--plain",
+        action="store_true",
+        help="Output plain extracted text instead of JSONL (single URL only).",
+    )
+    return parser
+
+
+def collect_urls(args: argparse.Namespace, stdin: Iterable[str] | None = None) -> list[str]:
+    urls = list(args.urls)
+    if args.urls_file:
+        if args.urls_file == "-":
+            urls.extend(parse_url_lines(sys.stdin if stdin is None else stdin))
+        else:
+            with open(args.urls_file, encoding="utf-8") as handle:
+                urls.extend(parse_url_lines(handle))
+    elif not urls and not sys.stdin.isatty():
+        urls.extend(parse_url_lines(sys.stdin if stdin is None else stdin))
+    return urls
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+
+    try:
+        urls = collect_urls(args)
+    except OSError as exc:
+        print(f"extract-article: {exc}", file=sys.stderr)
+        return 2
+
+    if not urls:
+        parser.error("provide at least one URL as an argument, --urls-file, or stdin")
+    if args.plain and len(urls) != 1:
+        parser.error("--plain can only be used with a single URL")
+
+    try:
+        config_path = resolve_config_path(args.config_file)
+    except ExtractionError as exc:
+        print(f"extract-article: {exc}", file=sys.stderr)
+        return 2
+
+    had_error = False
+    for url in urls:
+        try:
+            record = extract_url(url, config_path=config_path)
+        except ExtractionError as exc:
+            had_error = True
+            print(f"extract-article: {url}: {exc}", file=sys.stderr)
+            continue
+
+        if args.plain:
+            print(record["text"])
+        else:
+            print(json.dumps(record, ensure_ascii=False))
+
+    return 1 if had_error else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
