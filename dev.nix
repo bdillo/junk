@@ -126,7 +126,11 @@
 
   programs.mcp = {
     enable = true;
-    servers = { };
+    servers = {
+      notion = {
+        url = "https://mcp.notion.com/mcp";
+      };
+    };
   };
 
   programs.antigravity-cli = {
