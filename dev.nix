@@ -21,10 +21,12 @@
     uv
     just
     nodejs
+    (pkgs.callPackage ./tools/anki/package.nix { })
     (pkgs.callPackage ./tools/extract-article/package.nix { })
     (pkgs.callPackage ./tools/pangram/package.nix { })
     (pkgs.callPackage ./tools/visual-bundle/package.nix { })
     qemu
+    typst
   ];
 
   programs.helix = {

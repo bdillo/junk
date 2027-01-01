@@ -21,6 +21,10 @@
       ...
     }:
     {
+      packages = nixpkgs.lib.genAttrs nixpkgs.lib.systems.flakeExposed (system: {
+        anki = nixpkgs.legacyPackages.${system}.callPackage ./tools/anki/package.nix { };
+      });
+
       devShells = nixpkgs.lib.genAttrs nixpkgs.lib.systems.flakeExposed (system: {
         default = nixpkgs.legacyPackages.${system}.mkShell {
           packages = with nixpkgs.legacyPackages.${system}; [
